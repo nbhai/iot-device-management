@@ -24,10 +24,12 @@ class AppUI:
 
         self.logger = AppLogger(self._append_log)
         self.http_client = HttpClient(self.logger)
+        self.handshake_payload = self._get_default_command_payload("Handshake")
         self.ws_manager = WebSocketManager(
             logger=self.logger,
             on_message=self._handle_ws_message,
             on_status_change=self._handle_ws_status_change,
+            on_open_callback=self._auto_send_handshake,
         )
         self.ws_connected = False
 
@@ -62,7 +64,7 @@ class AppUI:
     def _build_default_commands_section(self) -> None:
         frame = ttk.LabelFrame(self.root, text="Default commands")
         frame.grid(row=1, column=0, sticky="ew", padx=12, pady=6)
-        frame.columnconfigure((0, 1, 2, 3, 4), weight=1)
+        frame.columnconfigure(tuple(range(len(DEFAULT_COMMANDS))), weight=1)
 
         for index, command in enumerate(DEFAULT_COMMANDS, start=1):
             checkbox = ttk.Checkbutton(
@@ -142,6 +144,16 @@ class AppUI:
         self.request_text.delete("1.0", tk.END)
         self.request_text.insert("1.0", json.dumps(payload, indent=2))
         self.logger.log(f'Loaded default command: {DEFAULT_COMMANDS[index]["name"]}')
+
+    def _get_default_command_payload(self, command_name: str) -> dict:
+        for command in DEFAULT_COMMANDS:
+            if command["name"] == command_name:
+                return command["payload"]
+        raise ValueError(f"Default command not found: {command_name}")
+
+    def _auto_send_handshake(self) -> None:
+        self.logger.log("Auto-sending handshake message.")
+        self.ws_manager.send_json(self.handshake_payload)
 
     def _get_request_text(self) -> str:
         return self.request_text.get("1.0", tk.END).strip()
