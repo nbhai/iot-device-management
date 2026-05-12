@@ -11,10 +11,12 @@ class WebSocketManager:
         logger,
         on_message: Optional[Callable[[str], None]] = None,
         on_status_change: Optional[Callable[[bool], None]] = None,
+        on_open_callback: Optional[Callable[[], None]] = None,
     ) -> None:
         self.logger = logger
         self.on_message = on_message
         self.on_status_change = on_status_change
+        self.on_open_callback = on_open_callback
         self.ws_app = None
         self.ws_thread = None
         self.connected = False
@@ -76,6 +78,8 @@ class WebSocketManager:
 
     def _on_open(self, _ws) -> None:
         self._set_connected(True)
+        if self.on_open_callback:
+            self.on_open_callback()
         self.logger.log("WebSocket connected.")
 
     def _on_message(self, _ws, message: str) -> None:
